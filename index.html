@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#064e3b" />
+  <meta name="description" content="DompetKu — Aplikasi Manajemen Keuangan Pribadi 3D & PWA" />
+  <title>DompetKu — Manajemen Keuangan Pribadi 3D</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23064e3b'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ccircle cx='40' cy='20' r='7' fill='%23fbbf24'/%3E%3Crect x='16' y='20' width='32' height='9' rx='4' fill='%23a7f3d0'/%3E%3Crect x='14' y='24' width='36' height='24' rx='6' fill='%23ffffff'/%3E%3Crect x='39' y='32' width='13' height='8' rx='3' fill='%23064e3b'/%3E%3Ccircle cx='43' cy='36' r='2' fill='%23fbbf24'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand-wrap">
+          <div class="brand-logo" style="padding:0;overflow:hidden;">
+            <svg viewBox="0 0 64 64" width="100%" height="100%" style="display:block;">
+              <defs>
+                <linearGradient id="dkLogoGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#064e3b"/>
+                  <stop offset="100%" stop-color="#10b981"/>
+                </linearGradient>
+              </defs>
+              <rect width="64" height="64" fill="url(#dkLogoGrad)"/>
+              <circle cx="40" cy="20" r="7" fill="#fbbf24"/>
+              <rect x="16" y="20" width="32" height="9" rx="4" fill="#a7f3d0"/>
+              <rect x="14" y="24" width="36" height="24" rx="6" fill="#ffffff"/>
+              <rect x="39" y="32" width="13" height="8" rx="3" fill="#064e3b"/>
+              <circle cx="43" cy="36" r="2" fill="#fbbf24"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">DompetKu</h1>
+            <p class="brand-sub">Keuangan Pribadi 3D • PWA</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="btn-open-advisor" class="btn-chip-primary" title="Tanya Asisten Keuangan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>
+            <span>Tanya</span>
+          </button>
+          <button type="button" id="btn-open-report" class="btn-icon-soft" title="Laporan & Download Bulanan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+          <button type="button" id="btn-toggle-theme" class="btn-icon-soft" title="Ganti Tema">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="period-bar">
+        <label class="period-select-wrap" for="month-filter">
+          <span class="period-label">Periode:</span>
+          <select id="month-filter" class="period-select"></select>
+        </label>
+        <span id="tx-count-badge" class="count-pill">0 Transaksi</span>
+      </div>
+    </header>
+
+    <!-- BANNER PENGINGAT BACKUP -->
+    <div id="backup-reminder-banner" class="backup-banner hidden">
+      <div>
+        <strong>Waktunya Backup Mingguan</strong>
+        <p>Sudah lebih dari 7 hari sejak cadangan terakhir.</p>
+      </div>
+      <div class="backup-banner-actions">
+        <button type="button" id="btn-banner-backup" class="btn-mini-emerald">Backup</button>
+        <button type="button" id="btn-banner-dismiss" class="btn-mini-ghost">Nanti</button>
+      </div>
+    </div>
+
+    <!-- HALAMAN 1: DASHBOARD -->
+    <main id="page-dashboard" class="page-section active">
+      <section class="hero-wallet">
+        <div class="hero-top-row">
+          <div>
+            <div class="hero-label-row">
+              <span>Total Saldo</span>
+              <span id="safe-daily-badge" class="safe-pill">Aman Rp 0/hr</span>
+            </div>
+            <div class="hero-balance-row">
+              <h2 id="total-balance" class="hero-balance">Rp 0</h2>
+              <button type="button" id="btn-toggle-mask" class="eye-btn" title="Sembunyikan/Tampilkan Saldo">
+                <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <button type="button" id="btn-quick-add" class="hero-plus-btn" title="Catat Cepat">+</button>
+        </div>
+
+        <div class="hero-stats-grid">
+          <div class="hero-stat-box">
+            <span class="stat-tag income">Masuk</span>
+            <strong id="month-income" class="stat-val">Rp 0</strong>
+          </div>
+          <div class="hero-stat-box">
+            <span class="stat-tag expense">Keluar</span>
+            <strong id="month-expense" class="stat-val">Rp 0</strong>
+          </div>
+        </div>
+
+        <div class="hero-limit-wrap">
+          <div class="hero-limit-head">
+            <span>Limit Bulanan</span>
+            <span id="limit-text">Rp 0 / Rp 2.000.000 (0%)</span>
+          </div>
+          <div class="limit-track">
+            <div id="limit-fill" class="limit-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mini-kpi-grid">
+        <div class="surface-card mini-kpi">
+          <span class="mini-label">Keluar Hari Ini</span>
+          <strong id="today-expense" class="mini-val">Rp 0</strong>
+        </div>
+        <div class="surface-card mini-kpi">
+          <span class="mini-label">Terboros Bulan Ini</span>
+          <strong id="top-category" class="mini-val">-</strong>
+        </div>
+      </section>
+
+      <!-- SMART FORECAST & AUTO-SAVE -->
+      <section class="surface-card forecast-card">
+        <div class="forecast-head">
+          <span class="forecast-badge">SMART FORECAST & AUTO-SAVE</span>
+        </div>
+        <p id="forecast-text" class="forecast-desc">Menganalisis ritme pengeluaran bulan ini...</p>
+        <div id="autosave-action-wrap" class="hidden mt-2">
+          <button type="button" id="btn-autosave-now" class="btn-autosave">Sisihkan Rp 0 ke Tabungan</button>
+        </div>
+      </section>
+
+      <!-- GRAFIK BULAT 3D -->
+      <section class="surface-card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Akumulasi 3D</h3>
+            <p class="card-sub">Geser untuk memutar • Ketuk bagian grafik</p>
+          </div>
+          <div class="seg-tabs">
+            <button type="button" class="seg-btn active" data-chart-mode="expense">Keluar</button>
+            <button type="button" class="seg-btn" data-chart-mode="income">Masuk</button>
+            <button type="button" class="seg-btn" data-chart-mode="ratio">Rasio</button>
+          </div>
+        </div>
+        <div class="canvas-3d-wrap">
+          <canvas id="donut3d-canvas" width="320" height="230"></canvas>
+        </div>
+        <div id="chart-legend" class="legend-list"></div>
+      </section>
+
+      <!-- TREN MINGGUAN -->
+      <section class="surface-card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Tren Arus Kas Mingguan</h3>
+            <p class="card-sub">Perbandingan Masuk vs Keluar (Minggu 1–4)</p>
+          </div>
+        </div>
+        <canvas id="weekly-canvas" width="340" height="170"></canvas>
+      </section>
+
+      <!-- TRANSAKSI TERBARU -->
+      <section class="surface-card">
+        <div class="card-head">
+          <h3 class="card-title">Transaksi Terbaru</h3>
+          <button type="button" id="btn-see-all" class="link-btn">Lihat Semua</button>
+        </div>
+        <div id="recent-tx-list" class="tx-list"></div>
+      </section>
+    </main>
+
+    <!-- HALAMAN 2: CATAT TRANSAKSI -->
+    <main id="page-add" class="page-section">
+      <section class="surface-card">
+        <div class="mode-tabs">
+          <button type="button" class="mode-tab active" data-entry-tab="manual">Catat & NLP</button>
+          <button type="button" class="mode-tab" data-entry-tab="split">Patungan (Split)</button>
+        </div>
+
+        <!-- TAB MANUAL / NLP / SUARA / STRUK -->
+        <div id="entry-tab-manual">
+          <div class="nlp-box">
+            <label class="field-label" for="nlp-input">Ketik Cepat atau Pakai Suara</label>
+            <div class="nlp-row">
+              <input type="text" id="nlp-input" class="text-input" placeholder="Cth: kopi gula aren 18rb / bensin 35k" />
+              <button type="button" id="btn-voice" class="btn-voice" title="Input Suara">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              </button>
+            </div>
+            <p id="voice-status" class="helper-text">Ketuk mikrofon untuk bicara atau ketik kalimat bebas.</p>
+            <div class="nlp-actions">
+              <button type="button" id="btn-nlp-preview" class="btn-secondary-sm">Isi Preview</button>
+              <button type="button" id="btn-nlp-direct" class="btn-primary-sm">Simpan Langsung</button>
+            </div>
+          </div>
+
+          <!-- SCAN STRUK -->
+          <div class="receipt-scan-bar">
+            <span>Scan Struk Belanja:</span>
+            <div class="scan-btns">
+              <label class="btn-secondary-sm cursor-pointer">
+                Kamera
+                <input type="file" id="receipt-camera" accept="image/*" capture="environment" hidden />
+              </label>
+              <label class="btn-secondary-sm cursor-pointer">
+                Galeri
+                <input type="file" id="receipt-gallery" accept="image/*" hidden />
+              </label>
+            </div>
+          </div>
+          <div id="receipt-preview-box" class="receipt-preview hidden">
+            <img id="receipt-thumb" alt="Pratinjau Struk" />
+            <div class="receipt-meta">
+              <span id="receipt-info">Foto struk siap dilampirkan</span>
+              <button type="button" id="btn-clear-receipt" class="btn-mini-danger">Hapus Foto</button>
+            </div>
+          </div>
+
+          <!-- KARTU PREVIEW SEBELUM SIMPAN -->
+          <div id="presave-card" class="presave-card hidden">
+            <div class="presave-head">
+              <strong>Preview Sebelum Simpan</strong>
+              <button type="button" id="btn-close-presave" class="btn-mini-ghost">Tutup</button>
+            </div>
+            <p id="presave-summary" class="presave-summary"></p>
+            <button type="button" id="btn-confirm-presave" class="btn-primary w-full mt-2">Konfirmasi & Simpan</button>
+          </div>
+
+          <!-- FORM TRANSAKSI UTAMA -->
+          <form id="tx-form" class="tx-form">
+            <div class="type-toggle">
+              <button type="button" class="type-btn active expense" data-tx-type="expense">Pengeluaran</button>
+              <button type="button" class="type-btn income" data-tx-type="income">Pemasukan</button>
+            </div>
+
+            <div class="form-group">
+              <label class="field-label" for="tx-amount">Nominal (Rp)</label>
+              <input type="number" id="tx-amount" class="text-input amount-input" placeholder="0" min="1" required />
+              <div class="quick-chips">
+                <button type="button" class="chip-btn" data-add-amt="5000">+5rb</button>
+                <button type="button" class="chip-btn" data-add-amt="10000">+10rb</button>
+                <button type="button" class="chip-btn" data-add-amt="20000">+20rb</button>
+                <button type="button" class="chip-btn" data-add-amt="50000">+50rb</button>
+                <button type="button" class="chip-btn" data-add-amt="100000">+100rb</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="label-row">
+                <label class="field-label">Kategori</label>
+                <button type="button" id="btn-add-cat-inline" class="link-btn">+ Kategori</button>
+              </div>
+              <div id="category-grid" class="cat-grid"></div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="field-label" for="tx-date">Tanggal</label>
+                <input type="date" id="tx-date" class="text-input" required />
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="tx-note">Catatan</label>
+                <input type="text" id="tx-note" class="text-input" placeholder="Opsional..." />
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary w-full">Simpan Transaksi</button>
+          </form>
+        </div>
+
+        <!-- TAB SPLIT BILL / PATUNGAN -->
+        <div id="entry-tab-split" class="hidden">
+          <form id="split-form" class="tx-form">
+            <div class="form-group">
+              <label class="field-label" for="split-title">Nama Acara / Tempat Nongkrong</label>
+              <input type="text" id="split-title" class="text-input" placeholder="Cth: Ngopi & Makan Bareng" required />
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="field-label" for="split-total">Total Bayar (Rp)</label>
+                <input type="number" id="split-total" class="text-input" placeholder="100000" min="1" required />
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="split-mine">Porsi Kamu (Rp)</label>
+                <input type="number" id="split-mine" class="text-input" placeholder="35000" min="0" required />
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="field-label" for="split-friend">Nama Teman</label>
+                <input type="text" id="split-friend" class="text-input" placeholder="Cth: Budi & Andi" required />
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="split-date">Tanggal</label>
+                <input type="date" id="split-date" class="text-input" required />
+              </div>
+            </div>
+            <p id="split-calc-info" class="helper-text">Talangan teman otomatis masuk ke daftar Piutang (Kasbon).</p>
+            <button type="submit" class="btn-primary w-full">Simpan Pengeluaran & Piutang</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- HALAMAN 3: RIWAYAT -->
+    <main id="page-history" class="page-section">
+      <section class="surface-card">
+        <div class="history-filters">
+          <input type="text" id="history-search" class="text-input" placeholder="Cari catatan atau kategori..." />
+          <select id="history-type-filter" class="period-select">
+            <option value="all">Semua Jenis</option>
+            <option value="expense">Pengeluaran</option>
+            <option value="income">Pemasukan</option>
+          </select>
+        </div>
+        <div id="full-tx-list" class="tx-list mt-3"></div>
+      </section>
+    </main>
+
+    <!-- HALAMAN 4: FITUR & PENGATURAN -->
+    <main id="page-features" class="page-section">
+      <!-- TARGET TABUNGAN -->
+      <section class="surface-card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Target Tabungan</h3>
+            <p id="goal-name-label" class="card-sub">Dana Darurat / Target Utama</p>
+          </div>
+          <button type="button" id="btn-edit-goal" class="btn-secondary-sm">Edit Target</button>
+        </div>
+        <div class="goal-numbers">
+          <strong id="goal-saved-text">Rp 0</strong>
+          <span id="goal-target-text">dari Rp 5.000.000 (0%)</span>
+        </div>
+        <div class="limit-track my-2">
+          <div id="goal-fill" class="limit-fill emerald" style="width: 0%"></div>
+        </div>
+        <div class="goal-actions">
+          <input type="number" id="goal-deposit-input" class="text-input" placeholder="Nominal setor (Rp)" />
+          <button type="button" id="btn-goal-deposit" class="btn-primary-sm">+ Setor</button>
+        </div>
+      </section>
+
+      <!-- LIMIT ANGGARAN BULANAN -->
+      <section class="surface-card">
+        <div class="card-head">
+          <h3 class="card-title">Batas Pengeluaran Bulanan</h3>
+        </div>
+        <div class="goal-actions">
+          <input type="number" id="monthly-limit-input" class="text-input" placeholder="2000000" />
+          <button type="button" id="btn-save-limit" class="btn-primary-sm">Simpan Limit</button>
+        </div>
+      </section>
+
+      <!-- KASBON (HUTANG & PIUTANG) -->
+      <section class="surface-card">
+        <div class="card-head">
+          <h3 class="card-title">Catatan Kasbon</h3>
+          <button type="button" id="btn-add-debt" class="btn-secondary-sm">+ Tambah</button>
+        </div>
+        <div id="debt-list" class="tx-list"></div>
+      </section>
+
+      <!-- TAGIHAN RUTIN -->
+      <section class="surface-card">
+        <div class="card-head">
+          <h3 class="card-title">Tagihan & Jadwal Rutin</h3>
+          <button type="button" id="btn-add-recurring" class="btn-secondary-sm">+ Jadwal</button>
+        </div>
+        <div id="recurring-list" class="tx-list"></div>
+      </section>
+
+      <!-- LAPORAN, MEMORI & RESET -->
+      <section class="surface-card">
+        <h3 class="card-title mb-2">Laporan, Backup & Memori</h3>
+        <p id="storage-usage-text" class="helper-text mb-3">Memori terpakai: 0.01 MB / 4.50 MB</p>
+        <div class="tools-grid">
+          <button type="button" id="btn-feat-report" class="btn-secondary-sm">Laporan PDF/Excel/PNG</button>
+          <button type="button" id="btn-export-json" class="btn-secondary-sm">Backup JSON</button>
+          <label class="btn-secondary-sm cursor-pointer text-center">
+            Restore JSON
+            <input type="file" id="import-json-input" accept=".json" hidden />
+          </label>
+          <button type="button" id="btn-clear-photos" class="btn-secondary-sm">Bersihkan Foto Struk</button>
+        </div>
+        <hr class="divider" />
+        <button type="button" id="btn-open-reset" class="btn-danger w-full">Reset Semua Data ke Rp 0</button>
+      </section>
+    </main>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="bottom-nav">
+      <button type="button" class="nav-btn active" data-page="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <button type="button" class="nav-btn" data-page="add">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        <span>Catat</span>
+      </button>
+      <button type="button" class="nav-btn" data-page="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Riwayat</span>
+      </button>
+      <button type="button" class="nav-btn" data-page="features">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Fitur</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: ASISTEN TANYA DOMPETKU -->
+  <div id="modal-advisor" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Tanya DompetKu</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-advisor">×</button>
+      </div>
+      <div class="quick-chips mb-2">
+        <button type="button" class="chip-btn advisor-q" data-q="Bulan ini paling boros di apa?">Terboros?</button>
+        <button type="button" class="chip-btn advisor-q" data-q="Rata-rata pengeluaran harian berapa?">Rata-rata/hr?</button>
+        <button type="button" class="chip-btn advisor-q" data-q="Aman beli barang 300rb minggu ini?">Simulasi 300rb</button>
+      </div>
+      <div id="advisor-answer" class="advisor-answer">Tanyakan kondisi keuanganmu bulan ini berdasarkan data transaksimu.</div>
+      <form id="advisor-form" class="nlp-row mt-2">
+        <input type="text" id="advisor-input" class="text-input" placeholder="Ketik pertanyaan keuangan..." required />
+        <button type="submit" class="btn-primary-sm">Tanya</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: LAPORAN BULANAN -->
+  <div id="modal-report" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Laporan Keuangan Bulanan</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-report">×</button>
+      </div>
+      <div id="report-summary-box" class="report-summary-box"></div>
+      <div class="tools-grid mt-3">
+        <button type="button" id="btn-dl-print" class="btn-primary-sm">Cetak / Simpan PDF</button>
+        <button type="button" id="btn-dl-excel" class="btn-secondary-sm">Download Excel (.xls)</button>
+        <button type="button" id="btn-dl-png" class="btn-secondary-sm">Kartu Ringkasan (.png)</button>
+        <button type="button" id="btn-dl-csv" class="btn-secondary-sm">Download CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LIHAT FOTO STRUK -->
+  <div id="modal-photo" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Lampiran Foto Struk</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-photo">×</button>
+      </div>
+      <img id="modal-photo-img" class="modal-receipt-img" alt="Struk Transaksi" />
+    </div>
+  </div>
+
+  <!-- MODAL: KONFIRMASI RESET -->
+  <div id="modal-reset" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Reset Semua Data ke Rp 0?</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-reset">×</button>
+      </div>
+      <p class="helper-text mb-3">Seluruh transaksi, saldo utama, tabungan, kasbon, dan jadwal rutin akan dikosongkan menjadi <strong>Rp 0</strong>.</p>
+      <label class="checkbox-row mb-3">
+        <input type="checkbox" id="keep-categories-check" checked />
+        <span>Pertahankan daftar kategori kustom saya</span>
+      </label>
+      <div class="tools-grid">
+        <button type="button" id="btn-backup-before-reset" class="btn-secondary-sm">Backup JSON Dulu</button>
+        <button type="button" id="btn-confirm-reset" class="btn-danger">Ya, Kosongkan ke Rp 0</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST / SNACKBAR UNDO -->
+  <div id="toast-bar" class="toast-bar hidden">
+    <span id="toast-msg">Tersimpan</span>
+    <button type="button" id="btn-toast-undo" class="toast-undo hidden">Urungkan</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js');
+      });
+    }
+  </script>
+</body>
+</html>
